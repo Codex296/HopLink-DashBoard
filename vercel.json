@@ -4,6 +4,10 @@
     {
       "source": "/health",
       "destination": "/api/health"
+    },
+    {
+      "source": "/((?!api/|health).*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
