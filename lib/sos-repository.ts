@@ -1,6 +1,58 @@
 import { query } from './db.js';
 import type { SosPacketInput } from './validation.js';
 
+let schemaReadyPromise: Promise<void> | null = null;
+
+/**
+ * Automatically creates the `sos_alerts` table and indexes on first invocation
+ * if they do not already exist, removing the need for manual SQL setup.
+ */
+export async function ensureSosSchema(): Promise<void> {
+  if (!schemaReadyPromise) {
+    schemaReadyPromise = (async () => {
+      await query(`
+        CREATE TABLE IF NOT EXISTS public.sos_alerts (
+          id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          packet_id       TEXT NOT NULL,
+          sender_node_id  TEXT NOT NULL,
+          sender_name     TEXT NOT NULL,
+          message         TEXT NOT NULL,
+          hop_count       INTEGER NOT NULL,
+          hop_path        JSONB NOT NULL,
+          gateway_node_id TEXT NOT NULL,
+          gateway_name    TEXT NOT NULL,
+          created_at_ms   BIGINT NOT NULL,
+          uploaded_at_ms  BIGINT NOT NULL,
+          latitude        DOUBLE PRECISION NULL,
+          longitude       DOUBLE PRECISION NULL,
+          accuracy_meters DOUBLE PRECISION NULL,
+          received_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          CONSTRAINT sos_alerts_packet_id_unique UNIQUE (packet_id),
+          CONSTRAINT sos_alerts_hop_count_nonneg CHECK (hop_count >= 0),
+          CONSTRAINT sos_alerts_hop_path_is_array CHECK (jsonb_typeof(hop_path) = 'array'),
+          CONSTRAINT sos_alerts_created_at_ms_positive CHECK (created_at_ms > 0),
+          CONSTRAINT sos_alerts_uploaded_at_ms_positive CHECK (uploaded_at_ms > 0),
+          CONSTRAINT sos_alerts_latitude_range CHECK (latitude IS NULL OR (latitude >= -90 AND latitude <= 90)),
+          CONSTRAINT sos_alerts_longitude_range CHECK (longitude IS NULL OR (longitude >= -180 AND longitude <= 180)),
+          CONSTRAINT sos_alerts_accuracy_nonneg CHECK (accuracy_meters IS NULL OR accuracy_meters >= 0)
+        );
+        CREATE INDEX IF NOT EXISTS idx_sos_alerts_newest_first
+          ON public.sos_alerts (received_at DESC, created_at_ms DESC);
+        CREATE INDEX IF NOT EXISTS idx_sos_alerts_sender_node_id
+          ON public.sos_alerts (sender_node_id);
+        CREATE INDEX IF NOT EXISTS idx_sos_alerts_gateway_node_id
+          ON public.sos_alerts (gateway_node_id);
+        CREATE INDEX IF NOT EXISTS idx_sos_alerts_created_at_ms_desc
+          ON public.sos_alerts (created_at_ms DESC);
+      `);
+    })().catch((err) => {
+      schemaReadyPromise = null;
+      throw err;
+    });
+  }
+  return schemaReadyPromise;
+}
+
 export interface SosAlertResponse {
   packetId: string;
   senderNodeId: string;
@@ -41,6 +93,7 @@ interface SosAlertRow {
  * so original alerts are never overwritten and concurrent duplicates are safe.
  */
 export async function insertSosAlert(packet: SosPacketInput): Promise<{ inserted: boolean }> {
+  await ensureSosSchema();
   const sql = `
     INSERT INTO public.sos_alerts (
       packet_id,
@@ -114,6 +167,7 @@ export async function listSosAlerts(options: {
   limit: number;
   offset: number;
 }): Promise<SosAlertResponse[]> {
+  await ensureSosSchema();
   const sql = `
     SELECT
       packet_id,

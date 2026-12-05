@@ -28,18 +28,26 @@ function resolveSslConfig(connectionString: string): boolean | { rejectUnauthori
 }
 
 /**
+ * Resolves the PostgreSQL connection string from standard Vercel/Neon/Postgres env vars.
+ */
+export function getDatabaseUrl(): string {
+  const url = (process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '').trim();
+  if (!url) {
+    throw new Error('DATABASE_URL (or POSTGRES_URL) environment variable is not configured');
+  }
+  return url;
+}
+
+/**
  * Returns a module-scoped PostgreSQL Pool configured for Vercel serverless functions.
- * Warm invocations reuse the same pool; pool size is kept small to respect Supabase limits.
+ * Warm invocations reuse the same pool; pool size is kept small for serverless limits.
  */
 export function getPool(): Pool {
   if (poolInstance) {
     return poolInstance;
   }
 
-  const connectionString = process.env.DATABASE_URL?.trim();
-  if (!connectionString) {
-    throw new Error('DATABASE_URL environment variable is not configured');
-  }
+  const connectionString = getDatabaseUrl();
 
   poolInstance = new Pool({
     connectionString,
