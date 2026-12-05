@@ -17,11 +17,9 @@ export function getGoogleMapsApiKey(): string {
 
 export async function fetchSosAlerts(signal?: AbortSignal): Promise<SosAlert[]> {
   const baseUrl = getApiBaseUrl();
-  if (!baseUrl) {
-    throw new Error('VITE_API_BASE_URL is not configured.');
-  }
+  const endpoint = baseUrl ? `${baseUrl}/api/sos` : '/api/sos';
 
-  const response = await fetch(`${baseUrl}/api/sos`, {
+  const response = await fetch(endpoint, {
     method: 'GET',
     headers: {
       Accept: 'application/json',
@@ -44,19 +42,8 @@ export async function fetchSosAlerts(signal?: AbortSignal): Promise<SosAlert[]> 
 export async function fetchBackendHealth(signal?: AbortSignal): Promise<BackendHealthResult> {
   const baseUrl = getApiBaseUrl();
   const checkedAtMs = Date.now();
+  const endpoint = baseUrl ? `${baseUrl}/api/health` : '/api/health';
 
-  if (!baseUrl) {
-    return {
-      apiOnline: false,
-      databaseStatus: 'unknown',
-      checkedAtMs,
-      endpointUsed: 'Not configured',
-      rawStatusText: 'VITE_API_BASE_URL is not set',
-      errorMessage: 'Configure VITE_API_BASE_URL in .env to enable backend health checks.',
-    };
-  }
-
-  const endpoint = `${baseUrl}/api/health`;
   try {
     const response = await fetch(endpoint, {
       method: 'GET',

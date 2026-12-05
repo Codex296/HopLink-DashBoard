@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import { getDemoAlerts } from '../data/demoAlerts';
 import { useSettings } from '../hooks/useSettings';
-import { fetchBackendHealth, fetchSosAlerts, getApiBaseUrl } from '../services/api';
+import { fetchBackendHealth, fetchSosAlerts } from '../services/api';
 import type {
   AppSettings,
   BackendHealthResult,
@@ -57,12 +57,10 @@ export const SosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [newlyArrivedIds, setNewlyArrivedIds] = useState<Set<string>>(new Set());
   const [unreadNewCount, setUnreadNewCount] = useState(0);
 
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(() =>
-    getApiBaseUrl() ? 'connecting' : 'unconfigured'
-  );
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [lastSuccessfulRefreshMs, setLastSuccessfulRefreshMs] = useState<number | null>(null);
-  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(() => Boolean(getApiBaseUrl()));
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [health, setHealth] = useState<BackendHealthResult | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -98,14 +96,6 @@ export const SosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const performPoll = useCallback(async () => {
     if (demoModeRef.current) {
-      return;
-    }
-
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-      setConnectionStatus('unconfigured');
-      setConnectionError('VITE_API_BASE_URL is not configured in environment.');
-      setIsInitialLoading(false);
       return;
     }
 
@@ -186,7 +176,7 @@ export const SosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSelectedPacketId(null);
     setNewlyArrivedIds(new Set());
     setUnreadNewCount(0);
-    setIsInitialLoading(Boolean(getApiBaseUrl()));
+    setIsInitialLoading(true);
     void performPoll();
     void refreshHealth();
   }, [settings.demoMode, performPoll, refreshHealth]);
