@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #090d14;
+    color: #e6edf6;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Custom subtle dark scrollbars for command center panels */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b1019;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #233046;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #334563;
+  }
+}
+
+@keyframes subtlePulseBorder {
+  0%, 100% {
+    border-color: rgba(229, 72, 77, 0.75);
+    background-color: rgba(229, 72, 77, 0.08);
+  }
+  50% {
+    border-color: rgba(247, 107, 21, 0.55);
+    background-color: rgba(229, 72, 77, 0.03);
+  }
+}
+
+.animate-new-alert {
+  animation: subtlePulseBorder 2.2s ease-in-out 3;
+}
